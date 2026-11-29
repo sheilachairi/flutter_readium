@@ -33,11 +33,11 @@ interface FlutterVisualNavigator {
         segmentDuration: Double? = null,
     )
 
-    /** Navigate to the next page / resource. */
-    suspend fun goForward(animated: Boolean = true)
+    /** Navigate to the next page / resource. Whether it moved: not past the last page. */
+    suspend fun goForward(animated: Boolean = true): Boolean
 
-    /** Navigate to the previous page / resource. */
-    suspend fun goBackward(animated: Boolean = true)
+    /** Navigate to the previous page / resource. Whether it moved: not before the first page. */
+    suspend fun goBackward(animated: Boolean = true): Boolean
 
     /** Scroll to a fractional [progression] in [0.0, 1.0] within the current resource. */
     suspend fun scrollToProgression(progression: Double)

@@ -331,24 +331,24 @@ class ComicNavigator :
         lastSyncLocator = null
     }
 
-    override suspend fun goForward(animated: Boolean) {
+    override suspend fun goForward(animated: Boolean): Boolean {
         val navigator =
             imageNavigator ?: run {
                 PluginLog.w(TAG, "::goForward. Navigator not ready.")
-                return
+                return false
             }
-        withMainContext {
+        return withMainContext {
             navigator.goForward(animated)
         }
     }
 
-    override suspend fun goBackward(animated: Boolean) {
+    override suspend fun goBackward(animated: Boolean): Boolean {
         val navigator =
             imageNavigator ?: run {
                 PluginLog.w(TAG, "::goBackward. Navigator not ready.")
-                return
+                return false
             }
-        withMainContext {
+        return withMainContext {
             navigator.goBackward(animated)
         }
     }

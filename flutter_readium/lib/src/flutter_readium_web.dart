@@ -250,13 +250,15 @@ class FlutterReadiumWebPlugin extends FlutterReadiumPlatform {
   }
 
   @override
-  Future<void> goBackward({final bool animated = true}) async {
+  Future<bool> goBackward({final bool animated = true}) async {
     JsPublicationChannel.goBackward();
+    return true;
   }
 
   @override
-  Future<void> goForward({final bool animated = true}) async {
+  Future<bool> goForward({final bool animated = true}) async {
     JsPublicationChannel.goForward();
+    return true;
   }
 
   @override

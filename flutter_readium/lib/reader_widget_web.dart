@@ -126,14 +126,24 @@ class _ReadiumReaderWidgetState extends State<ReadiumReaderWidget> implements Re
   }
 
   @override
-  Future<void> goBackward({final bool animated = true}) async {
+  Future<bool> goBackward({final bool animated = true}) async {
     JsPublicationChannel.goBackward();
+    return true;
   }
 
   @override
-  Future<void> goForward({final bool animated = true}) async {
+  Future<bool> goForward({final bool animated = true}) async {
     JsPublicationChannel.goForward();
+    return true;
   }
+
+  /// Not on the web: Flutter can read the reader's pixels there itself.
+  @override
+  Future<ReaderSnapshot?> snapshot() async => null;
+
+  /// A no-op on the web.
+  @override
+  Future<void> setDragTurnsPages(bool enabled) async {}
 
   @override
   Future<void> setEPUBPreferences(EPUBPreferences preferences) async {

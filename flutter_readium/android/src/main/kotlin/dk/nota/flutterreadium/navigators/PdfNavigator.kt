@@ -121,25 +121,25 @@ class PdfNavigator :
         }
     }
 
-    override suspend fun goBackward(animated: Boolean) {
+    override suspend fun goBackward(animated: Boolean): Boolean {
         val navigator = pdfNavigator
         if (navigator == null) {
             Log.e(TAG, "::goBackward - pdfNavigator is null!")
-            return
+            return false
         }
-        withMainContext {
+        return withMainContext {
             Log.d(TAG, "::goBackward")
             navigator.goBackward(animated)
         }
     }
 
-    override suspend fun goForward(animated: Boolean) {
+    override suspend fun goForward(animated: Boolean): Boolean {
         val navigator = pdfNavigator
         if (navigator == null) {
             Log.e(TAG, "::goForward - pdfNavigator is null!")
-            return
+            return false
         }
-        withMainContext {
+        return withMainContext {
             Log.d(TAG, "::goForward")
             navigator.goForward(animated)
         }
