@@ -11,6 +11,8 @@ enum _ReaderChannelMethodInvoke {
   goBackward,
   goForward,
   notifyUserNavigation,
+  setDragTurnsPages,
+  snapshot,
   dispose,
   setPreferences,
 }
@@ -91,16 +93,36 @@ class ReadiumReaderChannel extends MethodChannel {
     ]);
   }
 
-  /// Go to the previous page.
-  Future<void> goBackward({final bool animated = true}) {
+  /// Go to the previous page. Whether it moved: not before the first page.
+  Future<bool> goBackward({final bool animated = true}) async {
     _log.d('$name: $animated');
-    return _invokeMethod(_ReaderChannelMethodInvoke.goBackward, animated);
+    return await _invokeMethod<bool>(_ReaderChannelMethodInvoke.goBackward, animated) ?? false;
   }
 
-  /// Go to the next page.
-  Future<void> goForward({final bool animated = true}) {
+  /// Go to the next page. Whether it moved: not past the last page.
+  Future<bool> goForward({final bool animated = true}) async {
     _log.d('$name: $animated');
-    return _invokeMethod(_ReaderChannelMethodInvoke.goForward, animated);
+    return await _invokeMethod<bool>(_ReaderChannelMethodInvoke.goForward, animated) ?? false;
+  }
+
+  /// Captures the page on screen. `null` where the native side does not capture (Android).
+  Future<ReaderSnapshot?> snapshot() async {
+    final result = await _invokeMethod<Map<Object?, Object?>>(_ReaderChannelMethodInvoke.snapshot);
+    if (result == null) return null;
+    final width = result['width']! as int;
+    return ReaderSnapshot(
+      width: width,
+      height: result['height']! as int,
+      rowBytes: result['rowBytes'] as int? ?? width * 4,
+      pixels: result['pixels']! as Uint8List,
+      bgra: result['format'] == 'bgra',
+    );
+  }
+
+  /// Whether a horizontal drag turns the page natively.
+  Future<void> setDragTurnsPages(bool enabled) {
+    _log.d('$name: $enabled');
+    return _invokeMethod(_ReaderChannelMethodInvoke.setDragTurnsPages, enabled);
   }
 
   /// Signals that the user manually interacted with the reader (a swipe, or an edge-tap on

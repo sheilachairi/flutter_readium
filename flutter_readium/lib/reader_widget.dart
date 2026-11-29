@@ -281,10 +281,18 @@ class _ReadiumReaderWidgetState extends State<ReadiumReaderWidget> implements Re
   }
 
   @override
-  Future<void> goBackward({final bool animated = true}) async => _channel?.goBackward();
+  Future<bool> goBackward({final bool animated = true}) async =>
+      await _channel?.goBackward(animated: animated) ?? false;
 
   @override
-  Future<void> goForward({final bool animated = true}) async => _channel?.goForward();
+  Future<bool> goForward({final bool animated = true}) async =>
+      await _channel?.goForward(animated: animated) ?? false;
+
+  @override
+  Future<ReaderSnapshot?> snapshot() async => _channel?.snapshot();
+
+  @override
+  Future<void> setDragTurnsPages(bool enabled) async => _channel?.setDragTurnsPages(enabled);
 
   @override
   Future<void> setEPUBPreferences(EPUBPreferences preferences) async {

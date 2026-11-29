@@ -126,10 +126,20 @@ abstract class FlutterReadiumPlatform extends PlatformInterface {
   Future<void> closePublication() => throw UnimplementedError('closePublication() has not been implemented.');
 
   /// Navigate left/backwards visually in the current publication renderer.
-  Future<void> goBackward() => throw UnimplementedError('goBackward() has not been implemented.');
+  Future<bool> goBackward({bool animated = true}) =>
+      throw UnimplementedError('goBackward() has not been implemented.');
 
   /// Navigate right/forwards visually in the current publication renderer.
-  Future<void> goForward() => throw UnimplementedError('goForward() has not been implemented.');
+  Future<bool> goForward({bool animated = true}) =>
+      throw UnimplementedError('goForward() has not been implemented.');
+
+  /// Captures the page the current reader shows. See [ReadiumReaderWidgetInterface.snapshot].
+  Future<ReaderSnapshot?> snapshot() => throw UnimplementedError('snapshot() has not been implemented.');
+
+  /// Whether a horizontal drag turns the page natively. See
+  /// [ReadiumReaderWidgetInterface.setDragTurnsPages].
+  Future<void> setDragTurnsPages(bool enabled) =>
+      throw UnimplementedError('setDragTurnsPages() has not been implemented.');
 
   /// Sets the default EPUB rendering preferences and updates preferences for the ReaderWidgetView.
   Future<void> setEPUBPreferences(EPUBPreferences preferences) =>

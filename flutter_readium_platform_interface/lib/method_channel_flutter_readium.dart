@@ -210,10 +210,18 @@ class MethodChannelFlutterReadium extends FlutterReadiumPlatform {
   }
 
   @override
-  Future<void> goBackward() async => await currentReaderWidget?.goBackward();
+  Future<bool> goBackward({bool animated = true}) async =>
+      await currentReaderWidget?.goBackward(animated: animated) ?? false;
 
   @override
-  Future<void> goForward() async => await currentReaderWidget?.goForward();
+  Future<bool> goForward({bool animated = true}) async =>
+      await currentReaderWidget?.goForward(animated: animated) ?? false;
+
+  @override
+  Future<ReaderSnapshot?> snapshot() async => await currentReaderWidget?.snapshot();
+
+  @override
+  Future<void> setDragTurnsPages(bool enabled) async => await currentReaderWidget?.setDragTurnsPages(enabled);
 
   @override
   Future<bool> goToLocator(Locator locator) async =>

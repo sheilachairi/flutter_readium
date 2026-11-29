@@ -9,6 +9,7 @@ export 'reader_image_interaction.dart';
 export 'reader_internal_link.dart';
 export 'reader_pdf_preferences.dart';
 export 'reader_selection.dart';
+export 'reader_snapshot.dart';
 export 'reader_tts_preferences.dart';
 export 'reader_tts_voice.dart';
 export 'reader_tts_voice_utils.dart';

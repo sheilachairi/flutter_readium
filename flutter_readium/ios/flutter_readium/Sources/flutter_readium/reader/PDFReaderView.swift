@@ -343,6 +343,9 @@ public class PDFReaderView: NSObject, FlutterPlatformView, ReadiumReaderView, PD
       FlutterReadiumPlugin.instance?.clearCurrentReaderView(ifIs: self)
       emitReaderStatusChanged(status: ReadiumReaderStatusClosed)
       result(nil)
+    case "snapshot", "setDragTurnsPages":
+      // Mundibook, the page curl (ADR 0171): EPUB only. A PDF neither captures nor holds the drag.
+      result(nil)
     default:
       Log.reader.warn("Unhandled call: \(call.method)")
       result(FlutterMethodNotImplemented)
