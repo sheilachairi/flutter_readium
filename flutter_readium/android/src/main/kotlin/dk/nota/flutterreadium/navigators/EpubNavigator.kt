@@ -407,38 +407,42 @@ class EpubNavigator :
     /**
      * Navigate backward. Readium component handles RTL / LTR
      */
-    override suspend fun goBackward(animated: Boolean) {
+    override suspend fun goBackward(animated: Boolean): Boolean {
         val navigator = epubNavigator
         if (navigator == null) {
             PluginLog.w(TAG, "::goBackward - epubNavigator is null!")
-            return
+            return false
         }
 
-        withMainContext {
+        return withMainContext {
             PluginLog.d(TAG, "::goBackward")
             // Explicit page command: only an accepted turn counts as the user taking control.
-            if (navigator.goBackward(animated)) {
+            val moved = navigator.goBackward(animated)
+            if (moved) {
                 ReadiumReader.enterManualModeIfNarrating("goBackward")
             }
+            moved
         }
     }
 
     /**
      * Navigate forward. Readium component handles RTL / LTR
      */
-    override suspend fun goForward(animated: Boolean) {
+    override suspend fun goForward(animated: Boolean): Boolean {
         val navigator = epubNavigator
         if (navigator == null) {
             PluginLog.w(TAG, "::goForward - epubNavigator is null!")
-            return
+            return false
         }
 
-        withMainContext {
+        return withMainContext {
             PluginLog.d(TAG, "::goForward")
             // Explicit page command: only an accepted turn counts as the user taking control.
-            if (navigator.goForward(animated)) {
+            val moved = navigator.goForward(animated)
+            if (moved) {
                 ReadiumReader.enterManualModeIfNarrating("goForward")
             }
+            moved
         }
     }
 

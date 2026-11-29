@@ -87,10 +87,16 @@ class MockFlutterReadiumPlatform with MockPlatformInterfaceMixin implements Flut
   Future<void> closePublication() async {}
 
   @override
-  Future<void> goBackward() async {}
+  Future<bool> goBackward({bool animated = true}) async => true;
 
   @override
-  Future<void> goForward() async {}
+  Future<bool> goForward({bool animated = true}) async => true;
+
+  @override
+  Future<ReaderSnapshot?> snapshot() async => null;
+
+  @override
+  Future<void> setDragTurnsPages(bool enabled) async {}
 
   @override
   Future<bool> goToLocator(Locator locator) async => true;

@@ -127,12 +127,24 @@ class FlutterReadium {
   /// Navigates backward in the publication, such as to the previous page or section.
   ///
   /// The exact behavior may depend on the publication's format and if audio or TTS is enabled.
-  Future<void> goBackward() => _readiumCall(() => _platform.goBackward());
+  ///
+  /// [animated] `false` turns without the reader's own slide. Whether it moved: not before the
+  /// first page.
+  Future<bool> goBackward({bool animated = true}) => _readiumCall(() => _platform.goBackward(animated: animated));
 
   /// Navigates forward in the publication, such as to the next page or section.
   ///
   /// The exact behavior may depend on the publication's format and if audio or TTS is enabled.
-  Future<void> goForward() => _readiumCall(() => _platform.goForward());
+  ///
+  /// [animated] `false` turns without the reader's own slide. Whether it moved: not past the
+  /// last page.
+  Future<bool> goForward({bool animated = true}) => _readiumCall(() => _platform.goForward(animated: animated));
+
+  /// Captures the page the reader shows, or `null` where Flutter can read it itself (Android).
+  Future<ReaderSnapshot?> snapshot() => _readiumCall(() => _platform.snapshot());
+
+  /// Whether a horizontal drag turns the page natively (iOS; a no-op elsewhere).
+  Future<void> setDragTurnsPages(bool enabled) => _readiumCall(() => _platform.setDragTurnsPages(enabled));
 
   /// Skips to the next chapter in the publication's (flattened) table of contents.
   ///

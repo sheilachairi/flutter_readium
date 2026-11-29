@@ -494,6 +494,7 @@ public class EPUBReaderView: NSObject, FlutterPlatformView, ReadiumReaderView, E
           return
         }
         self.channel.onPageChanged(locator: finalLocator)
+        self.pageChangeSent(finalLocator)
         do {
           FlutterReadiumPlugin.instance?.textLocatorStreamHandler?.sendEvent(try finalLocator.jsonString())
         } catch {

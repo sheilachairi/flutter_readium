@@ -32,6 +32,19 @@ extension EPUBReaderView {
       let readiumViewController = self.readiumViewController
       let scrollMode = self.readiumViewController.presentation.scroll
 
+      if !animated && !scrollMode {
+        // Mundibook ADR 0171: the page curl's turn, which captures the page it turns to as soon as
+        // this returns. All of it on the main thread at once: each hop to it queues behind Flutter,
+        // which runs there, and behind the frame it presents.
+        Task { @MainActor in
+          self.beginUserNavigation()
+          let success = await self.turnWithoutAnimation { await readiumViewController.goBackward(options: navOptions) }
+          self.finishUserNavigation(moved: success)
+          result(success)
+        }
+        break
+      }
+
       Task.detached(priority: .high) {
         await MainActor.run { self.beginUserNavigation() }
         let layoutMode = await self.readiumViewController.publication.metadata.layout ?? Layout.reflowable
@@ -52,6 +65,19 @@ extension EPUBReaderView {
       let navOptions = NavigatorGoOptions(animated: animated)
       let readiumViewController = self.readiumViewController
       let scrollMode = self.readiumViewController.presentation.scroll
+
+      if !animated && !scrollMode {
+        // Mundibook ADR 0171: the page curl's turn, which captures the page it turns to as soon as
+        // this returns. All of it on the main thread at once: each hop to it queues behind Flutter,
+        // which runs there, and behind the frame it presents.
+        Task { @MainActor in
+          self.beginUserNavigation()
+          let success = await self.turnWithoutAnimation { await readiumViewController.goForward(options: navOptions) }
+          self.finishUserNavigation(moved: success)
+          result(success)
+        }
+        break
+      }
 
       Task.detached(priority: .high) {
         await MainActor.run { self.beginUserNavigation() }
@@ -74,6 +100,19 @@ extension EPUBReaderView {
       // narration is currently driving the reader; otherwise a no-op.
       Task { @MainActor in
         enterManualModeIfNarrationPlaying()
+        result(nil)
+      }
+      break
+    case "snapshot":
+      // Mundibook: the page curl (ADR 0171).
+      Task { @MainActor in
+        result(await snapshotVisiblePage())
+      }
+      break
+    case "setDragTurnsPages":
+      let enabled = call.arguments as? Bool ?? true
+      Task { @MainActor in
+        setDragTurnsPages(enabled)
         result(nil)
       }
       break

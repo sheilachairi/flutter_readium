@@ -1324,23 +1324,23 @@ object ReadiumReader :
     }
 
     /** Navigate backward in the active visual navigator. */
-    suspend fun visualGoBackward(animated: Boolean) {
+    suspend fun visualGoBackward(animated: Boolean): Boolean {
         val navigator =
             visualNavigator ?: run {
                 PluginLog.d(TAG, "::visualGoBackward. Navigator not ready.")
-                return
+                return false
             }
-        navigator.goBackward(animated)
+        return navigator.goBackward(animated)
     }
 
     /** Navigate forward in the active visual navigator. */
-    suspend fun visualGoForward(animated: Boolean) {
+    suspend fun visualGoForward(animated: Boolean): Boolean {
         val navigator =
             visualNavigator ?: run {
                 PluginLog.d(TAG, "::visualGoForward. Navigator not ready.")
-                return
+                return false
             }
-        navigator.goForward(animated)
+        return navigator.goForward(animated)
     }
 
     private suspend fun awaitVisualNavigator(publication: Publication): FlutterVisualNavigator? =

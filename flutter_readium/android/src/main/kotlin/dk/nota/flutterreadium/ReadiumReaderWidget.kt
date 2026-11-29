@@ -519,14 +519,14 @@ class ReadiumReaderWidget(
 
             "goBackward" -> {
                 val animated = call.arguments as Boolean
-                goBackward(animated)
-                result.success(null)
+                // Whether it moved: a page curl turns with the finger down and waits for this.
+                result.success(goBackward(animated))
             }
 
             "goForward" -> {
                 val animated = call.arguments as Boolean
-                goForward(animated)
-                result.success(null)
+                // Whether it moved: a page curl turns with the finger down and waits for this.
+                result.success(goForward(animated))
             }
 
             "applyDecorations" -> {
@@ -570,6 +570,12 @@ class ReadiumReaderWidget(
                 result.success(null)
             }
 
+            // Mundibook, the page curl (ADR 0171): iOS only. On Android Flutter reads the reader's
+            // pixels and takes the drag itself, so neither does anything here.
+            "snapshot", "setDragTurnsPages" -> {
+                result.success(null)
+            }
+
             "dispose" -> {
                 dispose()
                 result.success(null)
@@ -585,14 +591,14 @@ class ReadiumReaderWidget(
     /**
      * Navigate backward in the active visual navigator.
      */
-    private suspend fun goBackward(animated: Boolean) {
+    private suspend fun goBackward(animated: Boolean): Boolean {
         PluginLog.d(TAG, "::goBackward")
-        ReadiumReader.visualGoBackward(animated)
+        return ReadiumReader.visualGoBackward(animated)
     }
 
-    private suspend fun goForward(animated: Boolean) {
+    private suspend fun goForward(animated: Boolean): Boolean {
         PluginLog.d(TAG, "::goForward")
-        ReadiumReader.visualGoForward(animated)
+        return ReadiumReader.visualGoForward(animated)
     }
 
     private suspend fun evaluateJavascript(script: String): String? {
