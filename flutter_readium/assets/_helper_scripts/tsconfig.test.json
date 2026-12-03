@@ -1,0 +1,8 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "types": ["jest"]
+  },
+  // The base one leaves the tests out of the bundle; `exclude` is inherited and beats `include`.
+  "exclude": ["node_modules"]
+}

@@ -474,6 +474,10 @@ public class EPUBReaderView: NSObject, FlutterPlatformView, ReadiumReaderView, E
         var resultLocator = locator
         if let pageInfo = await self.getPageInformation() {
           resultLocator.locations.otherLocations.merge(pageInfo.otherLocations, uniquingKeysWith: { lhs, rhs in lhs })
+          // Mundibook ADR 0179: the position carries the page's first words, to go back to them.
+          if let textAnchor = pageInfo.textAnchor {
+            resultLocator.text = textAnchor
+          }
         }
         if let tocLink = try? await FlutterReadiumPlugin.instance?.currentTocLinkFromLocator(resultLocator) {
           resultLocator.title = tocLink.title

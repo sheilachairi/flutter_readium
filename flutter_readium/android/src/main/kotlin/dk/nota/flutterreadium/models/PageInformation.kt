@@ -8,6 +8,7 @@ import dk.nota.flutterreadium.takeIfNotEmpty
 import org.json.JSONObject
 import org.readium.r2.shared.InternalReadiumApi
 import org.readium.r2.shared.extensions.optNullableString
+import org.readium.r2.shared.publication.Locator
 import org.readium.r2.shared.util.Url
 
 /**
@@ -36,6 +37,11 @@ class PageInformation(
      * Current ToC id.
      */
     val tocId: String?,
+    /**
+     * The first characters on the page, with their context: the position's text anchor, which is
+     * what kotlin-toolkit goes back to on another device (Mundibook ADR 0179). Null without text.
+     */
+    val textAnchor: Locator.Text? = null,
 ) {
     val otherLocations: Map<String, Any>
         get() {
@@ -82,6 +88,21 @@ class PageInformation(
                 cssSelector,
                 href.cleanHref().toString(),
                 tocId,
+                textAnchorFromJson(json.optJSONObject("textAnchor")),
+            )
+        }
+
+        /**
+         * A quote is only an anchor with its highlight: without it, the toolkit would ignore it anyway.
+         */
+        @OptIn(InternalReadiumApi::class)
+        private fun textAnchorFromJson(json: JSONObject?): Locator.Text? {
+            if (json == null) return null
+            val highlight = json.optNullableString("highlight").takeIfNotEmpty() ?: return null
+            return Locator.Text(
+                before = json.optNullableString("before"),
+                highlight = highlight,
+                after = json.optNullableString("after"),
             )
         }
     }

@@ -46,8 +46,9 @@ export interface Readium {
 
   /**
    * @param progression // Position must be in the range [0 - 1], 0-100%.
+   * @param dir // swift-toolkit reads it; kotlin-toolkit takes only the progression.
    */
-  scrollToPosition(progression: number): void;
+  scrollToPosition(progression: number, dir?: 'ltr' | 'rtl', animated?: boolean): void;
 
   /**
    * Scroll to the given TagId in document and snap.
@@ -60,7 +61,7 @@ export interface Readium {
    * The expected text argument is a Locator object, as defined here:
    * https://readium.org/architecture/models/locators/
    */
-  scrollToLocator(locator: Locator): void;
+  scrollToLocator(locator: Locator, animated?: boolean): boolean;
 
   scrollToStart(): void;
 
@@ -88,6 +89,16 @@ export interface Readium {
 export interface Locator {
   href: string;
   locations: Locations | null;
+  text?: TextQuote | null;
+}
+
+/**
+ * A quote and its context, the `text` of a Locator. Mundibook ADR 0179.
+ */
+export interface TextQuote {
+  before: string;
+  highlight: string;
+  after: string;
 }
 
 export interface Locations {
@@ -168,6 +179,12 @@ export interface PageInformation {
   tocId?: string | null;
 
   /**
+   * The first characters on the page, with their context: the text anchor of the position (Mundibook
+   * ADR 0179). Absent when the page has no text to quote.
+   */
+  textAnchor?: TextQuote | null;
+
+  /**
    * 1-based index of the current page within the current resource (HTML file).
    * Only meaningful for paginated layouts; omitted in scroll mode.
    */
@@ -187,4 +204,7 @@ declare global {
   interface Window {
     readium?: Readium;
   }
+
+  /** Set by the native side before any other script: `true` on iOS, `false` on Android, missing on the web. */
+  const isIos: boolean | undefined;
 }

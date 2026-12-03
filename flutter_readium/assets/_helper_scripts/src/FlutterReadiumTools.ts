@@ -2,13 +2,11 @@ import { initResponsiveTables } from './Tables';
 import { PageInformation } from './types';
 import { NotaComicBook } from './NotaComicBookPage';
 import { getCssSelector } from "css-selector-generator";
+import { isScrollModeEnabled } from './layout';
+import { firstVisibleTextQuote, installQuoteFallback } from './TextAnchor';
 import './FlutterReadiumTools.scss';
 
 class FlutterReadiumTools {
-  get #isScrollModeEnabled(): boolean {
-    return window.readium?.isReflowable === true && getComputedStyle(document.documentElement).getPropertyValue('--USER__view')?.trim() === 'readium-scroll-on"';
-  }
-
   /**
    * List of all ids from the publication's Table of Contents, in lowercase for easier comparison.
    * This is used to find the nearest ToC element to the current reading position.
@@ -75,6 +73,7 @@ class FlutterReadiumTools {
     const cssSelector = this.#findCssSelector();
     const tocId = this.#findTocId(cssSelector);
     const { currentPage, totalPages } = this.#findResourcePagination();
+    const textAnchor = firstVisibleTextQuote();
 
     return {
       physicalPage,
@@ -82,6 +81,7 @@ class FlutterReadiumTools {
       tocId,
       currentPage,
       totalPages,
+      textAnchor,
     };
   }
 
@@ -92,7 +92,7 @@ class FlutterReadiumTools {
    * page concept, so both values are returned as `null`.
    */
   #findResourcePagination(): { currentPage: number | null; totalPages: number | null } {
-    if (this.#isScrollModeEnabled) {
+    if (isScrollModeEnabled()) {
       return { currentPage: null, totalPages: null };
     }
 
@@ -339,7 +339,7 @@ class FlutterReadiumTools {
     }
 
     const rect = element.getBoundingClientRect();
-    if (this.#isScrollModeEnabled) {
+    if (isScrollModeEnabled()) {
       return rect.bottom > 0 && rect.top < window.innerHeight;
     } else {
       return rect.right > 0 && rect.left < window.innerWidth;
@@ -394,6 +394,12 @@ function Setup() {
   }
 
   document.removeEventListener('DOMContentLoaded', Setup);
+  // Only swift-toolkit stays at the start of the resource when a quote is lost; kotlin-toolkit already
+  // falls back natively. Before the document loads, which is when the toolkits go to a pending locator
+  // (Mundibook ADR 0179).
+  if (typeof isIos !== 'undefined' && isIos) {
+    installQuoteFallback(window.readium);
+  }
   try {
     // Copy the custom css variables from style-elment to the root element's style property.
     // This is needed for the CSS selectors to work correctly.

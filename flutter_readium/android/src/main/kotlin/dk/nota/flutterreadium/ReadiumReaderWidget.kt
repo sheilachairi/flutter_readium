@@ -393,6 +393,8 @@ class ReadiumReaderWidget(
                                     }?.let { pageInfo ->
                                         emittingLocator =
                                             emittingLocator.copyWithAdditionalLocations(pageInfo.otherLocations)
+                                        // Mundibook ADR 0179: the page's first words, to go back to them.
+                                        pageInfo.textAnchor?.let { emittingLocator = emittingLocator.copy(text = it) }
                                     } ?: run {
                                     PluginLog.d(TAG, "::emitOnPageChanged - no page information")
                                 }

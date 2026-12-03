@@ -49,6 +49,7 @@
     "build:helpers": "cd assets/_helper_scripts && npm run build",
     "build:helpers:dev": "cd assets/_helper_scripts && npm run build:dev",
     "build:helpers:stats": "cd assets/_helper_scripts && npm run build:stats",
+    "test:helpers": "cd assets/_helper_scripts && npm test && npm run check:bundle",
     "typecheck": "tsc --noEmit -p web/src/tsconfig.test.json",
     "lint": "eslint",
     "test": "jest --config web/src/jest.config.js"

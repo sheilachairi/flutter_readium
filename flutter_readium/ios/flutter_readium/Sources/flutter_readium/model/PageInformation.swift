@@ -12,13 +12,17 @@ final class PageInformation {
   /// Total number of pages within the current resource. Only present in
   /// paginated layouts.
   let totalPages: Int?
+  /// The first characters on the page, with their context: the position's text anchor, which is
+  /// what swift-toolkit goes back to on another device (Mundibook ADR 0179). Nil without text.
+  let textAnchor: Locator.Text?
 
-  init(tocId: String?, physicalPage: String?, cssSelector: String?, currentPage: Int?, totalPages: Int?) {
+  init(tocId: String?, physicalPage: String?, cssSelector: String?, currentPage: Int?, totalPages: Int?, textAnchor: Locator.Text? = nil) {
     self.tocId = tocId
     self.physicalPage = physicalPage
     self.cssSelector = cssSelector
     self.currentPage = currentPage
     self.totalPages = totalPages
+    self.textAnchor = textAnchor
   }
 
   var otherLocations: [String: JSONValue] {
@@ -68,7 +72,17 @@ final class PageInformation {
       physicalPage: physicalPage,
       cssSelector: cssSelector,
       currentPage: currentPage,
-      totalPages: totalPages
+      totalPages: totalPages,
+      textAnchor: parseTextAnchor(json["textAnchor"])
     )
+  }
+
+  /// A quote is only an anchor with its highlight: without it, the toolkit would ignore it anyway.
+  private static func parseTextAnchor(_ json: Any?) -> Locator.Text? {
+    guard let quote = json as? [String: Any],
+          let highlight = quote["highlight"] as? String,
+          !highlight.isEmpty
+    else { return nil }
+    return Locator.Text(after: quote["after"] as? String, before: quote["before"] as? String, highlight: highlight)
   }
 }

@@ -28,7 +28,9 @@
     "build": "rollup -c rollup.config.mjs --environment BUILD:production",
     "build:stats": "rollup -c rollup.config.mjs --environment BUILD:production,STATS",
     "build:dev": "rollup -c rollup.config.mjs --environment BUILD:development",
-    "serve": "rollup -c rollup.config.mjs --watch --environment SERVE,BUILD:development"
+    "serve": "rollup -c rollup.config.mjs --watch --environment SERVE,BUILD:development",
+    "test": "jest --config jest.config.cjs",
+    "check:bundle": "node tool/check-bundle.mjs"
   },
   "dependencies": {
     "@readium/css": "^2.0.5",
