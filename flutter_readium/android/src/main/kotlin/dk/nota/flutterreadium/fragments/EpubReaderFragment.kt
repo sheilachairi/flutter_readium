@@ -1,5 +1,7 @@
 package dk.nota.flutterreadium.fragments
 
+import android.graphics.Rect
+import android.graphics.RectF
 import android.os.Bundle
 import android.view.ActionMode
 import android.view.Menu
@@ -11,6 +13,7 @@ import dk.nota.flutterreadium.AppliedDecorations
 import dk.nota.flutterreadium.DEFAULT_NOTE_MARK_GLYPH
 import dk.nota.flutterreadium.DecorationListeners
 import dk.nota.flutterreadium.DecorationTarget
+import dk.nota.flutterreadium.EditMenu
 import dk.nota.flutterreadium.EpubImageTapBridge
 import dk.nota.flutterreadium.EpubSameDocumentLinkBridge
 import dk.nota.flutterreadium.FlutterEpubPreferences
@@ -19,6 +22,7 @@ import dk.nota.flutterreadium.NoteMarkStyle
 import dk.nota.flutterreadium.PluginLog
 import dk.nota.flutterreadium.R
 import dk.nota.flutterreadium.ReadiumReader
+import dk.nota.flutterreadium.SelectionActionConfig
 import dk.nota.flutterreadium.SpotlightStyle
 import dk.nota.flutterreadium.anyPageLoading
 import dk.nota.flutterreadium.effectiveForLayout
@@ -161,6 +165,9 @@ class EpubReaderFragment :
         )
 
         cacheReflowablePage(pageIndex, totalPages, locator)
+        // Mundibook, ADR 0183: the floating toolbar does not take the taps around it, so one on the edge turns
+        // the page under a decoration menu, which would then change a decoration no longer on screen.
+        decorationMenu?.finish()
         // The page that held them back may have gone without loading, and so without a page load.
         sendUnsentDecorations()
         listener?.onPageChanged(pageIndex, totalPages, locator)
@@ -965,8 +972,8 @@ class EpubReaderFragment :
      * re-add them manually — see AGENTS.md "Prefer honest limitations over brittle workarounds".
      */
     private fun createSelectionActionModeCallback(): ActionMode.Callback {
-        // Menu item IDs start at this offset to avoid collisions with system items.
-        val menuItemIdOffset = 100
+        // Mundibook, ADR 0183: one level at a time; an entry with children shows them in the same toolbar.
+        val editMenu = EditMenu { ReadiumReader.selectionActions }
 
         return object : ActionMode.Callback {
             override fun onCreateActionMode(
@@ -974,6 +981,7 @@ class EpubReaderFragment :
                 menu: Menu?,
             ): Boolean {
                 PluginLog.d(TAG, "::onCreateActionMode - text selection detected")
+                editMenu.reset()
                 // Fire onTextSelected callback.
                 lifecycleScope.launch {
                     val nav = navigator as? SelectableNavigator ?: return@launch
@@ -991,18 +999,10 @@ class EpubReaderFragment :
                 mode: ActionMode?,
                 menu: Menu?,
             ): Boolean {
+                val context = context ?: return false
                 if (menu == null) return false
-                var changed = false
-
-                // Add configured custom actions to the menu.
-                val actions = ReadiumReader.selectionActions
-                actions.forEachIndexed { index, action ->
-                    if (menu.findItem(menuItemIdOffset + index) == null) {
-                        menu.add(Menu.NONE, menuItemIdOffset + index, Menu.NONE, action.title)
-                        changed = true
-                    }
-                }
-                return changed
+                editMenu.populate(menu, context)
+                return true
             }
 
             override fun onActionItemClicked(
@@ -1010,32 +1010,133 @@ class EpubReaderFragment :
                 item: MenuItem?,
             ): Boolean {
                 if (item == null) return false
-                val index = item.itemId - menuItemIdOffset
-                val actions = ReadiumReader.selectionActions
-                if (index < 0 || index >= actions.size) return false
-
-                val action = actions[index]
-                PluginLog.d(TAG, "::onActionItemClicked - action: ${action.id}")
-
-                lifecycleScope.launch {
-                    val nav = navigator as? SelectableNavigator ?: return@launch
-                    val selection = nav.currentSelection() ?: return@launch
-                    val channel = ReadiumReader.currentReaderWidget?.channel ?: return@launch
-                    channel.onSelectionAction(
-                        action.id,
-                        selection.locator,
-                        selection.locator.text.highlight,
-                    )
+                return when (val tap = editMenu.tap(item.itemId)) {
+                    EditMenu.Tap.Ignored -> false
+                    EditMenu.Tap.Opened -> {
+                        mode?.invalidate()
+                        true
+                    }
+                    is EditMenu.Tap.Chosen -> {
+                        PluginLog.d(TAG, "::onActionItemClicked - action: ${tap.id}")
+                        lifecycleScope.launch {
+                            val nav = navigator as? SelectableNavigator ?: return@launch
+                            val selection = nav.currentSelection() ?: return@launch
+                            val channel = ReadiumReader.currentReaderWidget?.channel ?: return@launch
+                            channel.onSelectionAction(
+                                tap.id,
+                                selection.locator,
+                                selection.locator.text.highlight,
+                            )
+                            // Mundibook, ADR 0183: closing the toolbar keeps the selection, and a selection left
+                            // behind would make the first tap on the mark just made only clear it.
+                            nav.clearSelection()
+                        }
+                        mode?.finish()
+                        true
+                    }
                 }
-
-                mode?.finish()
-                return true
             }
 
             override fun onDestroyActionMode(mode: ActionMode?) {
                 // No-op
             }
         }
+    }
+
+    /** Mundibook, ADR 0183: the floating menu of a decoration, if one is open. Only one at a time. */
+    private var decorationMenu: ActionMode? = null
+
+    override fun onDestroyView() {
+        // Mundibook, ADR 0183: a decoration menu still open answers null, or Dart waits for ever.
+        decorationMenu?.finish()
+        super.onDestroyView()
+    }
+
+    /** A rect of the navigator view, in px, as dp: what Flutter calls logical pixels. */
+    fun pxToDp(rect: RectF): RectF {
+        val density = resources.displayMetrics.density
+        return RectF(rect.left / density, rect.top / density, rect.right / density, rect.bottom / density)
+    }
+
+    /**
+     * Mundibook, ADR 0183: the selection menu without a selection, floating over [rectDp] (a decoration).
+     * [onResult] gets the id chosen, or null when the menu closes without one. It is called once.
+     */
+    fun showMenu(
+        rectDp: RectF,
+        actions: List<SelectionActionConfig>,
+        onResult: (String?) -> Unit,
+    ) {
+        // A menu still open answers nothing.
+        decorationMenu?.finish()
+        // An empty mode would stay on screen, unanswered, until something else closes it.
+        val anchor = view?.takeIf { actions.isNotEmpty() } ?: return onResult(null)
+
+        val editMenu = EditMenu { actions }
+        val density = resources.displayMetrics.density
+        var answered = false
+        fun answer(id: String?) {
+            if (answered) return
+            answered = true
+            onResult(id)
+        }
+
+        val callback =
+            object : ActionMode.Callback2() {
+                override fun onCreateActionMode(
+                    mode: ActionMode?,
+                    menu: Menu?,
+                ): Boolean = true
+
+                override fun onPrepareActionMode(
+                    mode: ActionMode?,
+                    menu: Menu?,
+                ): Boolean {
+                    if (menu == null) return false
+                    editMenu.populate(menu, anchor.context)
+                    return true
+                }
+
+                override fun onActionItemClicked(
+                    mode: ActionMode?,
+                    item: MenuItem?,
+                ): Boolean {
+                    if (item == null) return false
+                    return when (val tap = editMenu.tap(item.itemId)) {
+                        EditMenu.Tap.Ignored -> false
+                        EditMenu.Tap.Opened -> {
+                            mode?.invalidate()
+                            true
+                        }
+                        is EditMenu.Tap.Chosen -> {
+                            answer(tap.id)
+                            mode?.finish()
+                            true
+                        }
+                    }
+                }
+
+                override fun onDestroyActionMode(mode: ActionMode?) {
+                    if (decorationMenu === mode) decorationMenu = null
+                    answer(null)
+                }
+
+                override fun onGetContentRect(
+                    mode: ActionMode?,
+                    view: View?,
+                    outRect: Rect?,
+                ) {
+                    outRect?.set(
+                        (rectDp.left * density).toInt(),
+                        (rectDp.top * density).toInt(),
+                        (rectDp.right * density).toInt(),
+                        (rectDp.bottom * density).toInt(),
+                    )
+                }
+            }
+
+        decorationMenu = anchor.startActionMode(callback, ActionMode.TYPE_FLOATING)
+        if (decorationMenu == null) answer(null)
     }
 
     companion object {

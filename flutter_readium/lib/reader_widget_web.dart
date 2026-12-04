@@ -145,6 +145,11 @@ class _ReadiumReaderWidgetState extends State<ReadiumReaderWidget> implements Re
   @override
   Future<void> setDragTurnsPages(bool enabled) async {}
 
+  /// Not on the web: the browser has no edit menu to show.
+  @override
+  Future<String?> showMenu(Rect rect, List<SelectionAction> actions) async =>
+      throw UnsupportedError('No edit menu on the web');
+
   @override
   Future<void> setEPUBPreferences(EPUBPreferences preferences) async {
     _log.d('setEPUBPreferences not implemented in web version');

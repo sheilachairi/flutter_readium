@@ -146,6 +146,10 @@ class FlutterReadium {
   /// Whether a horizontal drag turns the page natively (iOS; a no-op elsewhere).
   Future<void> setDragTurnsPages(bool enabled) => _readiumCall(() => _platform.setDragTurnsPages(enabled));
 
+  /// Shows the native edit menu anchored to [rect]. See [ReadiumReaderWidgetInterface.showMenu].
+  Future<String?> showMenu(Rect rect, List<SelectionAction> actions) =>
+      _readiumCall(() => _platform.showMenu(rect, actions));
+
   /// Skips to the next chapter in the publication's (flattened) table of contents.
   ///
   /// This is only applicable for publications that have a TOC and may not be supported for all formats.

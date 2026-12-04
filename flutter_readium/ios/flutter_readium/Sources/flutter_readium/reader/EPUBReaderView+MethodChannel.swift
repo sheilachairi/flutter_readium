@@ -149,16 +149,16 @@ extension EPUBReaderView {
       result(nil)
       break
     case "configureSelectionActions":
-      let args = call.arguments as! [[String: Any]]
-      let actions = args.compactMap { dict -> (id: String, title: String)? in
-        guard let id = dict["id"] as? String, let title = dict["title"] as? String else { return nil }
-        return (id: id, title: title)
-      }
-      containerView.configureActions(actions)
+      configureSelectionMenu(EditMenuEntry.parse(call.arguments))
       result(nil)
+      break
+    case "showMenu":
+      showMenu(arguments: call.arguments, result: result)
       break
     case "dispose":
       Log.reader.info("Disposing readiumViewController")
+      // Mundibook, ADR 0183: a menu still open answers, or Dart waits for ever.
+      closeEditMenu()
       readiumViewController.view.removeFromSuperview()
       readiumViewController.delegate = nil
       FlutterReadiumPlugin.instance?.clearCurrentReaderView(ifIs: self)

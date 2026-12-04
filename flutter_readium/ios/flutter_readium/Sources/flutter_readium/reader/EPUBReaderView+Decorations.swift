@@ -34,7 +34,8 @@ extension EPUBReaderView {
       decorationId: event.decoration.id,
       group: event.group,
       type: "tap",
-      locator: event.decoration.locator
+      locator: event.decoration.locator,
+      rect: event.rect
     )
   }
 

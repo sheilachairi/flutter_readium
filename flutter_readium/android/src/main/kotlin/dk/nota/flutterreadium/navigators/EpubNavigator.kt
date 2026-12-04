@@ -1,11 +1,13 @@
 package dk.nota.flutterreadium.navigators
 
+import android.graphics.RectF
 import android.os.Bundle
 import android.view.ViewGroup
 import androidx.fragment.app.FragmentManager
 import dk.nota.flutterreadium.FlutterEpubPreferences
 import dk.nota.flutterreadium.PluginLog
 import dk.nota.flutterreadium.ReaderFontFamily
+import dk.nota.flutterreadium.SelectionActionConfig
 import dk.nota.flutterreadium.ReadiumReader
 import dk.nota.flutterreadium.ReadiumReaderWidget.Companion.NAVIGATOR_FRAGMENT_TAG
 import dk.nota.flutterreadium.addNavigatorFragment
@@ -526,11 +528,22 @@ class EpubNavigator :
                         group = event.group,
                         type = "tap",
                         locator = event.decoration.locator,
+                        rectDp = event.rect?.let { navigator.pxToDp(it) },
                     )
                     return true
                 }
             },
         )
+    }
+
+    /** Mundibook, ADR 0183: the menu of a decoration, anchored to [rectDp]. The id chosen, or null. */
+    fun showMenu(
+        rectDp: RectF,
+        actions: List<SelectionActionConfig>,
+        onResult: (String?) -> Unit,
+    ) {
+        val navigator = epubNavigator ?: return onResult(null)
+        navigator.showMenu(rectDp, actions, onResult)
     }
 
     /**

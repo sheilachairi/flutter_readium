@@ -31,19 +31,11 @@ class ImageTapEvent implements JSONable {
         'ImageTapEvent.fromJson: required field "href" is missing or empty',
       );
     }
-    final rectMap = map['rect'] as Map<String, dynamic>?;
     return ImageTapEvent(
       href: href,
       caption: map.optNullableString('caption'),
       alt: map.optNullableString('alt'),
-      rect: rectMap != null
-          ? Rect.fromLTWH(
-              (rectMap['x'] as num?)?.toDouble() ?? 0.0,
-              (rectMap['y'] as num?)?.toDouble() ?? 0.0,
-              (rectMap['width'] as num?)?.toDouble() ?? 0.0,
-              (rectMap['height'] as num?)?.toDouble() ?? 0.0,
-            )
-          : null,
+      rect: readerRectFromJson(map['rect']),
       pixelWidth: map.optNullableInt('pixelWidth'),
       pixelHeight: map.optNullableInt('pixelHeight'),
     );
@@ -74,13 +66,7 @@ class ImageTapEvent implements JSONable {
     'href': href,
     if (caption != null) 'caption': caption,
     if (alt != null) 'alt': alt,
-    if (rect != null)
-      'rect': {
-        'x': rect!.left,
-        'y': rect!.top,
-        'width': rect!.width,
-        'height': rect!.height,
-      },
+    if (rect != null) 'rect': readerRectToJson(rect!),
     if (pixelWidth != null) 'pixelWidth': pixelWidth,
     if (pixelHeight != null) 'pixelHeight': pixelHeight,
   };

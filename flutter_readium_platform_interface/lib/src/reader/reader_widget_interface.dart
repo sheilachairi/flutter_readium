@@ -1,3 +1,5 @@
+import 'dart:ui' show Rect;
+
 import '../index.dart';
 
 abstract class ReadiumReaderWidgetInterface {
@@ -29,6 +31,15 @@ abstract class ReadiumReaderWidgetInterface {
   /// from reaching it, so the drag has to be held natively. A no-op elsewhere, where a Flutter
   /// recognizer above the reader can take the drag.
   Future<void> setDragTurnsPages(bool enabled);
+
+  /// Shows the native edit menu with [actions], anchored to [rect] (logical points of the reader
+  /// view, such as [DecorationInteractionEvent.rect]). Returns the [SelectionAction.id] chosen, or
+  /// `null` if the menu closed without a choice.
+  ///
+  /// It is the selection menu without a selection: the same submenus, colours and marks. EPUB on
+  /// Android and on iOS 16 and later. Throws an [UnsupportedError] elsewhere (iOS 15, PDF, the web),
+  /// where the app shows its own.
+  Future<String?> showMenu(Rect rect, List<SelectionAction> actions);
 
   /// Set EPUB preferences
   Future<void> setEPUBPreferences(EPUBPreferences preferences);

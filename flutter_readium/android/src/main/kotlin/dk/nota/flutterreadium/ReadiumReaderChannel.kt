@@ -1,5 +1,6 @@
 package dk.nota.flutterreadium
 
+import android.graphics.RectF
 import io.flutter.plugin.common.BinaryMessenger
 import io.flutter.plugin.common.MethodChannel
 import kotlinx.coroutines.CoroutineScope
@@ -77,6 +78,8 @@ internal class ReadiumReaderChannel(
         group: String,
         type: String,
         locator: Locator?,
+        // Mundibook, ADR 0183: where the decoration is, in dp of the reader view, to anchor its menu.
+        rectDp: RectF? = null,
     ) = launch {
         val json =
             JSONObject().apply {
@@ -84,6 +87,17 @@ internal class ReadiumReaderChannel(
                 put("group", group)
                 put("type", type)
                 if (locator != null) put("locator", locator.toJSON()) else put("locator", JSONObject.NULL)
+                if (rectDp != null) {
+                    put(
+                        "rect",
+                        JSONObject().apply {
+                            put("x", rectDp.left.toDouble())
+                            put("y", rectDp.top.toDouble())
+                            put("width", rectDp.width().toDouble())
+                            put("height", rectDp.height().toDouble())
+                        },
+                    )
+                }
             }
         invokeMethod("onDecorationInteraction", json.toString())
     }

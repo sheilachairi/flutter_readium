@@ -1,3 +1,5 @@
+import 'dart:ui' show Rect;
+
 import '../index.dart';
 
 /// The type of interaction with a decoration.
@@ -23,6 +25,7 @@ class DecorationInteractionEvent implements JSONable {
     required this.group,
     required this.type,
     this.locator,
+    this.rect,
   });
 
   factory DecorationInteractionEvent.fromJson(final Map<String, dynamic> map) {
@@ -32,6 +35,7 @@ class DecorationInteractionEvent implements JSONable {
       group: map['group'] as String,
       type: DecorationInteractionType.fromString(map['type'] as String?),
       locator: locatorJson != null ? Locator.fromJson(locatorJson) : null,
+      rect: readerRectFromJson(map['rect']),
     );
   }
 
@@ -47,11 +51,16 @@ class DecorationInteractionEvent implements JSONable {
   /// The locator of the decoration, if available.
   final Locator? locator;
 
+  /// Where the decoration is, in logical points of the reader view, if the engine says. Pass it to
+  /// `showMenu` to anchor the decoration's menu to it.
+  final Rect? rect;
+
   @override
   Map<String, dynamic> toJson() => {
     'decorationId': decorationId,
     'group': group,
     'type': type.name,
     if (locator != null) 'locator': locator!.toJson(),
+    if (rect != null) 'rect': readerRectToJson(rect!),
   };
 }

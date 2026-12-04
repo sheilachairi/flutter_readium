@@ -12,6 +12,7 @@ enum _ReaderChannelMethodInvoke {
   goForward,
   notifyUserNavigation,
   setDragTurnsPages,
+  showMenu,
   snapshot,
   dispose,
   setPreferences,
@@ -117,6 +118,20 @@ class ReadiumReaderChannel extends MethodChannel {
       pixels: result['pixels']! as Uint8List,
       bgra: result['format'] == 'bgra',
     );
+  }
+
+  /// Shows the native edit menu anchored to [rect]; the id chosen, or `null`. An [UnsupportedError]
+  /// where the native side has no such menu.
+  Future<String?> showMenu(Rect rect, List<SelectionAction> actions) async {
+    try {
+      return await _invokeMethod<String>(_ReaderChannelMethodInvoke.showMenu, {
+        'rect': readerRectToJson(rect),
+        'actions': actions.map((a) => a.toJson()).toList(),
+      });
+    } on PlatformException catch (e) {
+      if (e.code == 'UNSUPPORTED') throw UnsupportedError(e.message ?? 'showMenu');
+      rethrow;
+    }
   }
 
   /// Whether a horizontal drag turns the page natively.

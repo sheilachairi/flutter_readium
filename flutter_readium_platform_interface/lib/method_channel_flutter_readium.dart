@@ -224,6 +224,10 @@ class MethodChannelFlutterReadium extends FlutterReadiumPlatform {
   Future<void> setDragTurnsPages(bool enabled) async => await currentReaderWidget?.setDragTurnsPages(enabled);
 
   @override
+  Future<String?> showMenu(Rect rect, List<SelectionAction> actions) async =>
+      await currentReaderWidget?.showMenu(rect, actions);
+
+  @override
   Future<bool> goToLocator(Locator locator) async =>
       await methodChannel.invokeMethod<bool>('goToLocator', [locator.toJson()]) ?? false;
 

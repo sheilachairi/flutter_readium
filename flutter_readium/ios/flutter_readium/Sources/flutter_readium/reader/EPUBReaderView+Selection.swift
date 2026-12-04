@@ -27,6 +27,9 @@ extension EPUBReaderView {
     let locator = selection.locator
     let selectedText = locator.text.highlight
     channel.onSelectionAction(actionId: actionId, locator: locator, selectedText: selectedText)
+    // Mundibook, ADR 0183: a selection left behind would make the first tap on the mark just made only
+    // clear it, without opening its menu. Android does the same.
+    readiumViewController.clearSelection()
   }
 
   func getCurrentSelection() -> Locator? {

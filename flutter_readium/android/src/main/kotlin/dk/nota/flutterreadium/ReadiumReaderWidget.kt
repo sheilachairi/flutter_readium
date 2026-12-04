@@ -2,6 +2,7 @@ package dk.nota.flutterreadium
 
 import android.content.Context
 import android.graphics.Color
+import android.graphics.RectF
 import android.util.AttributeSet
 import android.view.View
 import android.view.ViewGroup
@@ -172,16 +173,7 @@ class ReadiumReaderWidget(
         // constructed, so relying on it alone leaves selection dead on the first mount —
         // the singleton only happens to be populated from the second reader onwards.
         // iOS already reads the same key straight from the creation params.
-        @Suppress("UNCHECKED_CAST")
-        val selectionActionsParam =
-            creationParams["selectionActions"] as? List<Map<String, String>> ?: emptyList()
-        ReadiumReader.selectionActions =
-            selectionActionsParam.map { map ->
-                SelectionActionConfig(
-                    id = map["id"] ?: "",
-                    title = map["title"] ?: "",
-                )
-            }
+        ReadiumReader.selectionActions = SelectionActionConfig.fromList(creationParams["selectionActions"])
 
         // Accepted for API parity with iOS but currently no-op: kotlin-toolkit's
         // EpubNavigatorFragment.Configuration does not expose preload-count fields
@@ -552,16 +544,30 @@ class ReadiumReaderWidget(
             }
 
             "configureSelectionActions" -> {
-                @Suppress("UNCHECKED_CAST")
-                val actions = call.arguments as? List<Map<String, String>> ?: emptyList()
-                ReadiumReader.selectionActions =
-                    actions.map { map ->
-                        SelectionActionConfig(
-                            id = map["id"] ?: "",
-                            title = map["title"] ?: "",
-                        )
-                    }
+                ReadiumReader.selectionActions = SelectionActionConfig.fromList(call.arguments)
                 result.success(null)
+            }
+
+            // Mundibook, ADR 0183: the menu of a decoration, anchored to it. The id chosen, or null.
+            "showMenu" -> {
+                val args = call.arguments as? Map<*, *>
+                val rect = args?.get("rect") as? Map<*, *>
+                if (rect == null) {
+                    result.error("InvalidArgument", "showMenu needs a rect", null)
+                } else {
+                    ReadiumReader.showMenu(
+                        rectDp =
+                            RectF(
+                                rect.float("x"),
+                                rect.float("y"),
+                                rect.float("x") + rect.float("width"),
+                                rect.float("y") + rect.float("height"),
+                            ),
+                        actions = SelectionActionConfig.fromList(args["actions"]),
+                        onUnsupported = { result.error("UNSUPPORTED", "No decoration menu in this reader", null) },
+                        onResult = { id -> result.success(id) },
+                    )
+                }
             }
 
             "notifyUserNavigation" -> {
@@ -623,3 +629,6 @@ class ReadiumReaderWidget(
         const val NAVIGATOR_FRAGMENT_TAG = "NAVIGATOR_READER_FRAGMENT"
     }
 }
+
+/** A number of a map Dart sent, such as a coordinate of a rect; 0 if it is missing. */
+private fun Map<*, *>.float(key: String): Float = (this[key] as? Number)?.toFloat() ?: 0f

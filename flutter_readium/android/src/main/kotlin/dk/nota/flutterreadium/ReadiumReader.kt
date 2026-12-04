@@ -3,6 +3,7 @@ package dk.nota.flutterreadium
 import android.app.Activity
 import android.app.Application
 import android.content.Context
+import android.graphics.RectF
 import android.os.Bundle
 import android.view.ViewGroup
 import androidx.fragment.app.FragmentActivity
@@ -1321,6 +1322,20 @@ object ReadiumReader :
                 )
             }
         }
+    }
+
+    /**
+     * Mundibook, ADR 0183: the menu of a decoration, in an EPUB. Any other reader has no decorations to
+     * anchor it to: [onUnsupported].
+     */
+    fun showMenu(
+        rectDp: RectF,
+        actions: List<SelectionActionConfig>,
+        onUnsupported: () -> Unit,
+        onResult: (String?) -> Unit,
+    ) {
+        val navigator = visualNavigator as? EpubNavigator ?: return onUnsupported()
+        navigator.showMenu(rectDp, actions, onResult)
     }
 
     /** Navigate backward in the active visual navigator. */

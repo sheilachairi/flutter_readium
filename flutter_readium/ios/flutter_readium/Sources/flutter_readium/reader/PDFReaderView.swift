@@ -346,6 +346,9 @@ public class PDFReaderView: NSObject, FlutterPlatformView, ReadiumReaderView, PD
     case "snapshot", "setDragTurnsPages":
       // Mundibook, the page curl (ADR 0171): EPUB only. A PDF neither captures nor holds the drag.
       result(nil)
+    case "showMenu":
+      // Mundibook, ADR 0183: a PDF has no decorations to anchor a menu to.
+      result(FlutterError(code: "UNSUPPORTED", message: "No decoration menu in a PDF", details: nil))
     default:
       Log.reader.warn("Unhandled call: \(call.method)")
       result(FlutterMethodNotImplemented)

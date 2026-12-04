@@ -3,6 +3,7 @@
 // found in the LICENSE file.
 
 import 'dart:async';
+import 'dart:ui' show Rect;
 
 import 'package:meta/meta.dart';
 import 'package:plugin_platform_interface/plugin_platform_interface.dart';
@@ -126,12 +127,10 @@ abstract class FlutterReadiumPlatform extends PlatformInterface {
   Future<void> closePublication() => throw UnimplementedError('closePublication() has not been implemented.');
 
   /// Navigate left/backwards visually in the current publication renderer.
-  Future<bool> goBackward({bool animated = true}) =>
-      throw UnimplementedError('goBackward() has not been implemented.');
+  Future<bool> goBackward({bool animated = true}) => throw UnimplementedError('goBackward() has not been implemented.');
 
   /// Navigate right/forwards visually in the current publication renderer.
-  Future<bool> goForward({bool animated = true}) =>
-      throw UnimplementedError('goForward() has not been implemented.');
+  Future<bool> goForward({bool animated = true}) => throw UnimplementedError('goForward() has not been implemented.');
 
   /// Captures the page the current reader shows. See [ReadiumReaderWidgetInterface.snapshot].
   Future<ReaderSnapshot?> snapshot() => throw UnimplementedError('snapshot() has not been implemented.');
@@ -140,6 +139,10 @@ abstract class FlutterReadiumPlatform extends PlatformInterface {
   /// [ReadiumReaderWidgetInterface.setDragTurnsPages].
   Future<void> setDragTurnsPages(bool enabled) =>
       throw UnimplementedError('setDragTurnsPages() has not been implemented.');
+
+  /// Shows the native edit menu anchored to [rect]. See [ReadiumReaderWidgetInterface.showMenu].
+  Future<String?> showMenu(Rect rect, List<SelectionAction> actions) =>
+      throw UnimplementedError('showMenu() has not been implemented.');
 
   /// Sets the default EPUB rendering preferences and updates preferences for the ReaderWidgetView.
   Future<void> setEPUBPreferences(EPUBPreferences preferences) =>

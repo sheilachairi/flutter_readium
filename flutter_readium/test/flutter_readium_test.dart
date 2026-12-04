@@ -99,6 +99,9 @@ class MockFlutterReadiumPlatform with MockPlatformInterfaceMixin implements Flut
   Future<void> setDragTurnsPages(bool enabled) async {}
 
   @override
+  Future<String?> showMenu(Rect rect, List<SelectionAction> actions) async => null;
+
+  @override
   Future<bool> goToLocator(Locator locator) async => true;
 
   @override

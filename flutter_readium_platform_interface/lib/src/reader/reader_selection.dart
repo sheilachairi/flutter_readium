@@ -64,19 +64,71 @@ class SelectionActionEvent implements JSONable {
 /// Pass a list of these to `ReadiumReaderWidget.selectionActions` to configure
 /// the native selection menu.
 class SelectionAction implements JSONable {
-  const SelectionAction({required this.id, required this.title});
+  const SelectionAction({
+    required this.id,
+    required this.title,
+    this.children = const [],
+    this.color,
+    this.symbol,
+    this.checked = false,
+  });
 
-  factory SelectionAction.fromJson(final Map<String, dynamic> map) =>
-      SelectionAction(id: map['id'] as String, title: map['title'] as String);
+  factory SelectionAction.fromJson(final Map<String, dynamic> map) => SelectionAction(
+    id: map['id'] as String,
+    title: map['title'] as String,
+    children: [
+      for (final child in map['children'] as List<dynamic>? ?? const <dynamic>[])
+        SelectionAction.fromJson(child as Map<String, dynamic>),
+    ],
+    color: map['color'] as int?,
+    symbol: SelectionSymbol.values.asNameMap()[map['symbol']],
+    checked: map['checked'] as bool? ?? false,
+  );
 
   /// Unique identifier for this action, returned in [SelectionActionEvent.actionId].
+  ///
+  /// An action with [children] never returns its own: tapping it opens them.
   final String id;
 
   /// Localized title displayed in the native context menu.
+  ///
+  /// With a [color], it is what a screen reader says for the swatch.
   final String title;
 
+  /// A submenu. Tapping the action shows these in its place, over the same text, without losing the
+  /// selection: the menu is the first level, with no title over it.
+  ///
+  /// On iOS 15 there are no submenus: the children take the action's place.
+  final List<SelectionAction> children;
+
+  /// A colour swatch, as a 32-bit ARGB value, drawn as a filled circle in place of the [title], which
+  /// is what a screen reader says. On iOS 15, only the [title].
+  final int? color;
+
+  /// A symbol drawn in place of the [title], as a [color] is. On iOS 15, only the [title].
+  final SelectionSymbol? symbol;
+
+  /// Whether the action is marked as the current choice (the colour in use, for instance). A swatch
+  /// or a symbol is drawn inside a ring; any other action, ticked.
+  final bool checked;
+
   @override
-  Map<String, dynamic> toJson() => {'id': id, 'title': title};
+  Map<String, dynamic> toJson() => {
+    'id': id,
+    'title': title,
+    if (children.isNotEmpty) 'children': children.map((c) => c.toJson()).toList(),
+    if (color != null) 'color': color,
+    if (symbol != null) 'symbol': symbol!.name,
+    if (checked) 'checked': true,
+  };
+}
+
+/// A symbol a [SelectionAction] shows in place of its title.
+///
+/// A symbol a native side does not know leaves the action with its title.
+enum SelectionSymbol {
+  /// An underlined U: underline instead of fill.
+  underline,
 }
 
 /// System-provided text selection actions that can be shown or hidden.

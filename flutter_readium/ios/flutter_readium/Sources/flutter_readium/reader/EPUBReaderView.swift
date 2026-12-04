@@ -71,6 +71,11 @@ public class EPUBReaderView: NSObject, FlutterPlatformView, ReadiumReaderView, E
   /// "timebased-highlight" group) are added lazily by `ensureDecorationObservation`.
   var observedDecorationGroups: Set<String> = ["user-highlight"]
 
+  // Mundibook, ADR 0183 (`EPUBReaderView+EditMenu.swift`). `editMenuPresenter` is an `EditMenuPresenter`,
+  // created the first time a menu of ours opens: a stored property cannot carry `@available(iOS 16.0, *)`.
+  var selectionMenu: [EditMenuEntry] = []
+  var editMenuPresenter: AnyObject?
+
   var publicationIdentifier: String?
 
   public func view() -> UIView {
@@ -177,7 +182,7 @@ public class EPUBReaderView: NSObject, FlutterPlatformView, ReadiumReaderView, E
     //config.editingActions = [.lookup, .translate, EditingAction(title: "Custom Highlight Action", action: #selector(onCustomEditingAction))]
 
     // Configure selection actions from Flutter creation params.
-    let selectionActionsParam = creationParams["selectionActions"] as? [[String: Any]] ?? []
+    let selectionMenu = EditMenuEntry.parse(creationParams["selectionActions"])
     let allowedDefaultActionsParam = creationParams["allowedDefaultActions"] as? [String]
     let containerView = EPUBContainerView()
 
@@ -200,14 +205,10 @@ public class EPUBReaderView: NSObject, FlutterPlatformView, ReadiumReaderView, E
       editingActions = EditingAction.defaultActions
     }
 
-    if !selectionActionsParam.isEmpty {
-      let actions = selectionActionsParam.compactMap { dict -> (id: String, title: String)? in
-        guard let id = dict["id"] as? String, let title = dict["title"] as? String else { return nil }
-        return (id: id, title: title)
-      }
-      containerView.configureActions(actions)
-      editingActions += containerView.editingActions()
-    }
+    // Mundibook, ADR 0183: our entries go in through `EditMenuHook` where it is installed; elsewhere swift-toolkit
+    // shows them, flattened and by title.
+    editingActions += EPUBReaderView.toolkitSelectionActions(selectionMenu, in: containerView)
+    self.selectionMenu = selectionMenu
 
     config.editingActions = editingActions
 

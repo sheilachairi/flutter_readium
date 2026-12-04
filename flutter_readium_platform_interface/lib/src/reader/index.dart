@@ -8,6 +8,7 @@ export 'reader_highlights.dart';
 export 'reader_image_interaction.dart';
 export 'reader_internal_link.dart';
 export 'reader_pdf_preferences.dart';
+export 'reader_rect.dart';
 export 'reader_selection.dart';
 export 'reader_snapshot.dart';
 export 'reader_tts_preferences.dart';
