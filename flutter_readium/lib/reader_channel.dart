@@ -31,6 +31,7 @@ class ReadiumReaderChannel extends MethodChannel {
     required this.onReaderReady,
     required this.onPageChanged,
     this.onNativeTap,
+    this.onInputTurn,
     this.onExternalLinkActivated,
     this.onTextSelected,
     this.onSelectionAction,
@@ -57,6 +58,10 @@ class ReadiumReaderChannel extends MethodChannel {
   /// Called for a native tap that content did not consume. `true` is a center tap that toggles
   /// the controls; `false` is an edge tap, which only hides them.
   final void Function(bool toggleControls)? onNativeTap;
+
+  /// Called after each page turn asked for by input on the reader (an edge tap or an arrow key), with whether it
+  /// moved. Mundibook, ADR 0184.
+  final void Function(InputTurnEvent)? onInputTurn;
 
   /// Called by the native side whenever the visible page changes.
   final void Function(Locator) onPageChanged;
@@ -201,6 +206,11 @@ class ReadiumReaderChannel extends MethodChannel {
           return null;
         case 'onNativeTap':
           onNativeTap?.call(call.arguments == true);
+
+          return null;
+        case 'onInputTurn':
+          final args = Map<String, dynamic>.from(call.arguments as Map);
+          onInputTurn?.call(InputTurnEvent.fromJson(args));
 
           return null;
         case 'onPageChanged':

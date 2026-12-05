@@ -324,6 +324,13 @@ class ReadiumReaderWidget(
         channel.onNativeTap(toggleControls)
     }
 
+    override fun onInputTurn(
+        forward: Boolean,
+        moved: Boolean,
+    ) {
+        channel.onInputTurn(forward, moved)
+    }
+
     override fun onVisualReaderIsReady() {
         PluginLog.i(TAG, "::onVisualReaderIsReady")
         // Only the EPUB reader reports native taps; Dart keeps classifying raw pointer taps for the rest.

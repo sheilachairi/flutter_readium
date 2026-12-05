@@ -22,6 +22,7 @@ class ReadiumReaderWidget extends StatefulWidget {
     this.onDecorationInteraction,
     this.onImageTapped,
     this.onInternalLinkActivated,
+    this.onInputTurn,
     this.selectionActions,
     this.allowedDefaultActions,
     this.fontFamilyDeclarations = const [],
@@ -44,6 +45,9 @@ class ReadiumReaderWidget extends StatefulWidget {
   final void Function(DecorationInteractionEvent)? onDecorationInteraction;
   final ValueChanged<ImageTapEvent>? onImageTapped;
   final ValueChanged<InternalLinkEvent>? onInternalLinkActivated;
+
+  /// Not sent on web: the web reader has no native input to report.
+  final ValueChanged<InputTurnEvent>? onInputTurn;
 
   /// Actions shown in a floating toolbar above the selected text.
   ///

@@ -1746,6 +1746,13 @@ object ReadiumReader :
         currentReaderWidget?.onNativeTap(toggleControls)
     }
 
+    override fun onInputTurn(
+        forward: Boolean,
+        moved: Boolean,
+    ) {
+        currentReaderWidget?.onInputTurn(forward, moved)
+    }
+
     override fun onExternalLinkActivated(url: AbsoluteUrl) {
         currentReaderWidget?.onExternalLinkActivated(url)
     }

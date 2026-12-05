@@ -19,6 +19,11 @@ class ReadiumReaderChannel: FlutterMethodChannel {
     invokeMethod("onNativeTap", arguments: toggleControls)
   }
 
+  /// A page turn asked for by input on the reader, with whether it moved (Mundibook, ADR 0184).
+  func onInputTurn(forward: Bool, moved: Bool) {
+    invokeMethod("onInputTurn", arguments: ["forward": forward, "moved": moved])
+  }
+
   func onPageChanged(locator: Locator) {
     invokeMethod("onPageChanged", arguments: try? locator.jsonString())
   }

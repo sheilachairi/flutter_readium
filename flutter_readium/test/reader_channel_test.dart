@@ -46,6 +46,25 @@ void main() {
     expect(received!.target.href, 'notes.xhtml#n1');
   });
 
+  test('onInputTurn says the direction and whether the turn moved (Mundibook ADR 0184)', () async {
+    final received = <InputTurnEvent>[];
+    final channel = ReadiumReaderChannel(
+      'test',
+      onReaderReady: (_) {},
+      onPageChanged: (_) {},
+      onInputTurn: received.add,
+    );
+
+    // As the platform codecs deliver a native dictionary: keys and values untyped.
+    await channel.onMethodCall(const MethodCall('onInputTurn', <Object?, Object?>{'forward': true, 'moved': false}));
+    await channel.onMethodCall(const MethodCall('onInputTurn', <Object?, Object?>{'forward': false, 'moved': true}));
+
+    expect(received, const [
+      InputTurnEvent(forward: true, moved: false),
+      InputTurnEvent(forward: false, moved: true),
+    ]);
+  });
+
   group('page curl (Mundibook ADR 0171)', () {
     late List<MethodCall> sent;
     Object? reply;

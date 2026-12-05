@@ -21,6 +21,12 @@ internal class ReadiumReaderChannel(
 
     fun onNativeTap(toggleControls: Boolean) = launch { invokeMethod("onNativeTap", toggleControls) }
 
+    /** Mundibook, ADR 0184. */
+    fun onInputTurn(
+        forward: Boolean,
+        moved: Boolean,
+    ) = launch { invokeMethod("onInputTurn", mapOf("forward" to forward, "moved" to moved)) }
+
     fun onPageChanged(locator: Locator?) =
         launch {
             invokeMethod(

@@ -80,7 +80,8 @@ class EpubReaderFragment :
         fun onPageLoaded()
 
         /**
-         * Called when the current page has changed.
+         * Called when the current page has changed. [pageIndex] is the page within the resource,
+         * 1-based and logical in RTL (Mundibook ADR 0184), as the PDF and the comic send it.
          */
         fun onPageChanged(
             pageIndex: Int,
@@ -106,6 +107,15 @@ class EpubReaderFragment :
          * otherwise an edge tap (whether or not the page turned).
          */
         fun onNativeTap(toggleControls: Boolean)
+
+        /**
+         * Called after each page turn asked for by input on the reader (an edge tap or a key), with whether it
+         * moved: one that did not is an attempt to go past the edge. Mundibook, ADR 0184.
+         */
+        fun onInputTurn(
+            forward: Boolean,
+            moved: Boolean,
+        )
     }
 
     var listener: Listener? = null
@@ -164,13 +174,14 @@ class EpubReaderFragment :
             "::onPageChanged $pageIndex/$totalPages ${locator.href} ${locator.progression}",
         )
 
-        cacheReflowablePage(pageIndex, totalPages, locator)
+        val rtl = epubNavigator?.overflow?.value?.readingProgression == ReadingProgression.RTL
+        cacheReflowablePage(pageIndex, totalPages, locator, rtl)
         // Mundibook, ADR 0183: the floating toolbar does not take the taps around it, so one on the edge turns
         // the page under a decoration menu, which would then change a decoration no longer on screen.
         decorationMenu?.finish()
         // The page that held them back may have gone without loading, and so without a page load.
         sendUnsentDecorations()
-        listener?.onPageChanged(pageIndex, totalPages, locator)
+        listener?.onPageChanged(locatorPageNumber(pageIndex, totalPages, rtl), totalPages, locator)
     }
 
     /** Last reported page, in reading order: the position of its resource and its logical page. */
@@ -187,19 +198,22 @@ class EpubReaderFragment :
         pageIndex: Int,
         totalPages: Int,
         locator: Locator,
+        rtl: Boolean,
     ) {
-        val rtl = epubNavigator?.overflow?.value?.readingProgression == ReadingProgression.RTL
-        val position =
-            ReadiumReader.currentPublication?.readingOrder?.indexOfFirst {
-                it.href.resolve().isEquivalent(locator.href)
-            }
+        val position = readingOrderPositionOf(locator)
         reflowablePage =
-            if (position == null || position < 0) {
+            if (position == null) {
                 null
             } else {
                 ReflowablePage(position, logicalPageIndex(pageIndex, totalPages, rtl), totalPages)
             }
     }
+
+    private fun readingOrderPositionOf(locator: Locator): Int? =
+        ReadiumReader.currentPublication
+            ?.readingOrder
+            ?.indexOfFirst { it.href.resolve().isEquivalent(locator.href) }
+            ?.takeIf { it >= 0 }
 
     // The cache is cleared on any change it cannot follow, so a stale page never blocks a turn.
     override fun go(
@@ -396,9 +410,11 @@ class EpubReaderFragment :
         val model =
             requireOrLog(TAG, epubVm, "No epubVm available.") ?: return
 
+        // Mundibook ADR 0184: only a change of colours keeps the last page. The toolkit reports no page
+        // after one, so clearing it let a turn at the end of the book say that it moved; any other
+        // change may lay the page out again, also without a report, and then it would be stale.
+        if (relaysOut(model.preferences, preferences)) reflowablePage = null
         model.preferences = preferences
-        // Preferences can change the layout and direction until the next page callback.
-        reflowablePage = null
 
         val navigator =
             requireOrLog(TAG, epubNavigator, "Navigator not ready.") ?: return
@@ -779,11 +795,13 @@ class EpubReaderFragment :
                 override fun goForward(animated: Boolean): Boolean {
                     turnAttempted = true
                     return pagedTurn(forward = true) { navigator.goForward(animated) }
+                        .also { listener?.onInputTurn(forward = true, moved = it) }
                 }
 
                 override fun goBackward(animated: Boolean): Boolean {
                     turnAttempted = true
                     return pagedTurn(forward = false) { navigator.goBackward(animated) }
+                        .also { listener?.onInputTurn(forward = false, moved = it) }
                 }
             }
         val adapter = DirectionalNavigationAdapter(recordingNavigator)
@@ -1265,6 +1283,22 @@ internal fun logicalPageIndex(
     totalPages: Int,
     rtl: Boolean,
 ): Int = if (rtl && totalPages > 0) totalPages - 1 - physicalIndex else physicalIndex
+
+/**
+ * The page the locator carries, 1-based like the one the helper script computes on iOS (Mundibook
+ * ADR 0184). The toolkit counts from 0, and a reader taking it as 1-based never saw the last page.
+ */
+internal fun locatorPageNumber(
+    physicalIndex: Int,
+    totalPages: Int,
+    rtl: Boolean,
+): Int = logicalPageIndex(physicalIndex, totalPages, rtl) + 1
+
+/** Whether going from [before] to [after] can lay the page out again: anything but the colours. */
+internal fun relaysOut(
+    before: FlutterEpubPreferences?,
+    after: FlutterEpubPreferences,
+): Boolean = before?.copy(backgroundColor = after.backgroundColor, textColor = after.textColor) != after
 
 /** True when a turn in [forward] direction from this page has nowhere to go in the publication. */
 internal fun isAtPublicationBoundary(

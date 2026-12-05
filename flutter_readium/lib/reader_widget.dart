@@ -27,6 +27,7 @@ class ReadiumReaderWidget extends StatefulWidget {
     this.onDecorationInteraction,
     this.onImageTapped,
     this.onInternalLinkActivated,
+    this.onInputTurn,
     this.selectionActions = const [],
     this.fontFamilyDeclarations = const [],
     this.allowedDefaultActions,
@@ -79,7 +80,13 @@ class ReadiumReaderWidget extends StatefulWidget {
   /// EPUB on Android and iOS only; never called on web.
   final ValueChanged<InternalLinkEvent>? onInternalLinkActivated;
 
-  /// Native context menu actions shown when text is selected.
+  /// Called after each page turn asked for by input on the reader (an edge tap or an arrow key), with whether it
+  /// moved: one that did not is an attempt to go past the edge of the publication. EPUB on Android and iOS.
+  /// Mundibook, ADR 0184.
+  final ValueChanged<InputTurnEvent>? onInputTurn;
+
+  /// Native context menu actions shown when text is selected. A change reaches the native reader on the next
+  /// rebuild (Mundibook, ADR 0184); on Android only if the reader was created with some.
   ///
   /// On Android, these replace the system menu. On iOS, they appear first and
   /// the system items follow. To show only these on iOS too, pass
@@ -185,6 +192,15 @@ class _ReadiumReaderWidgetState extends State<ReadiumReaderWidget> implements Re
     _setCurrentWidgetInterface();
     _scrollMode = _defaultPreferences?.scroll ?? false;
     _pointerTracker.scrollMode = _scrollMode;
+  }
+
+  @override
+  void didUpdateWidget(final ReadiumReaderWidget oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    // Mundibook, ADR 0184: the menu changes while the book is open (the colour in use).
+    if (selectionActionsChanged(oldWidget.selectionActions, widget.selectionActions)) {
+      _channel?.configureSelectionActions(widget.selectionActions);
+    }
   }
 
   @override
@@ -424,6 +440,7 @@ class _ReadiumReaderWidgetState extends State<ReadiumReaderWidget> implements Re
         _markReady();
       },
       onNativeTap: _onNativeTap,
+      onInputTurn: (final event) => widget.onInputTurn?.call(event),
       onPageChanged: (final locator) {
         _log.d(() => 'onPageChanged: ${locator.toJson()}');
         _currentLocator = locator;
@@ -565,3 +582,9 @@ class _ReadiumReaderWidgetState extends State<ReadiumReaderWidget> implements Re
     child: Container(color: const Color(0x00000000)),
   );
 }
+
+/// Whether two lists of selection actions differ in anything the native menu shows. Mundibook, ADR 0184.
+@visibleForTesting
+bool selectionActionsChanged(final List<SelectionAction> before, final List<SelectionAction> after) =>
+    json.encode([for (final action in before) action.toJson()]) !=
+    json.encode([for (final action in after) action.toJson()]);

@@ -45,12 +45,12 @@ enum InputNavigationSource {
 final class InputNavigationProxy: @preconcurrency VisualNavigator {
   private weak var navigator: EPUBNavigatorViewController?
   private let willNavigate: () -> Void
-  private let didNavigate: (_ moved: Bool, _ source: InputNavigationSource?) -> Void
+  private let didNavigate: (_ moved: Bool, _ forward: Bool, _ source: InputNavigationSource?) -> Void
 
   init(
     navigator: EPUBNavigatorViewController,
     willNavigate: @escaping () -> Void,
-    didNavigate: @escaping (_ moved: Bool, _ source: InputNavigationSource?) -> Void
+    didNavigate: @escaping (_ moved: Bool, _ forward: Bool, _ source: InputNavigationSource?) -> Void
   ) {
     self.navigator = navigator
     self.willNavigate = willNavigate
@@ -71,11 +71,11 @@ final class InputNavigationProxy: @preconcurrency VisualNavigator {
   }
 
   func goForward(options: NavigatorGoOptions) async -> Bool {
-    await turn { await $0.goForward(options: options) }
+    await turn(forward: true) { await $0.goForward(options: options) }
   }
 
   func goBackward(options: NavigatorGoOptions) async -> Bool {
-    await turn { await $0.goBackward(options: options) }
+    await turn(forward: false) { await $0.goBackward(options: options) }
   }
 
   @discardableResult
@@ -87,12 +87,12 @@ final class InputNavigationProxy: @preconcurrency VisualNavigator {
     navigator?.removeObserver(token)
   }
 
-  private func turn(_ navigate: (EPUBNavigatorViewController) async -> Bool) async -> Bool {
+  private func turn(forward: Bool, _ navigate: (EPUBNavigatorViewController) async -> Bool) async -> Bool {
     guard let navigator else { return false }
     let source = InputNavigationSource.current
     willNavigate()
     let moved = await navigate(navigator)
-    didNavigate(moved, source)
+    didNavigate(moved, forward, source)
     return true
   }
 }

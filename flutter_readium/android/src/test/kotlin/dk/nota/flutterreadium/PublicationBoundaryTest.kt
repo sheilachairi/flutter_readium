@@ -1,11 +1,14 @@
 package dk.nota.flutterreadium
 
 import dk.nota.flutterreadium.fragments.isAtPublicationBoundary
+import dk.nota.flutterreadium.fragments.locatorPageNumber
 import dk.nota.flutterreadium.fragments.logicalPageIndex
+import dk.nota.flutterreadium.fragments.relaysOut
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import org.readium.r2.navigator.preferences.ColumnCount
 
 internal class PublicationBoundaryTest {
     @Test
@@ -50,5 +53,32 @@ internal class PublicationBoundaryTest {
         // Last resource, physical page 0 of 4: the logical last page, so forward is a no-op.
         assertTrue(isAtPublicationBoundary(true, 2, 3, logicalPageIndex(0, 4, true), 4))
         assertFalse(isAtPublicationBoundary(false, 2, 3, logicalPageIndex(0, 4, true), 4))
+    }
+
+    // Mundibook ADR 0184: the reader took the toolkit's 0-based page as 1-based, so the last page of
+    // a resource read as the one before it and a turn there never said it was the end of the book.
+    @Test
+    fun locatorPageNumber_countsFromOneLikeTheHelperScript() {
+        assertEquals(1, locatorPageNumber(0, 2, rtl = false))
+        assertEquals(2, locatorPageNumber(1, 2, rtl = false))
+        assertEquals(1, locatorPageNumber(0, 1, rtl = false))
+    }
+
+    @Test
+    fun locatorPageNumber_isTheLogicalPageInRtl() {
+        assertEquals(2, locatorPageNumber(0, 2, rtl = true))
+        assertEquals(1, locatorPageNumber(1, 2, rtl = true))
+    }
+
+    // Mundibook ADR 0184: the toolkit reports no page after a change of CSS, so the cached last page
+    // has to outlive a theme, which cannot move it, and nothing else, which can.
+    @Test
+    fun relaysOut_isFalseOnlyForAChangeOfColours() {
+        val light = FlutterEpubPreferences(backgroundColor = "#FFFFFF", textColor = "#000000", fontSize = 1.0)
+        assertFalse(relaysOut(light, light.copy(backgroundColor = "#F4ECD8", textColor = "#5B4636")))
+        assertTrue(relaysOut(light, light.copy(fontSize = 1.5)))
+        assertTrue(relaysOut(light, light.copy(pageMargins = 2.0)))
+        assertTrue(relaysOut(light, light.copy(columnCount = ColumnCount.TWO)))
+        assertTrue(relaysOut(null, light))
     }
 }

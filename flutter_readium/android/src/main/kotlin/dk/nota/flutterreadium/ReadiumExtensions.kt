@@ -848,7 +848,8 @@ fun Locator.copyWithAdditionalLocations(additionalValues: Map<String, Any>) =
     )
 
 /**
- * Add currentPage and totalPages to [Locator.locations]
+ * Add currentPage and totalPages to [Locator.locations]. [pageIndex] is 1-based, logical in RTL, like
+ * the helper script's `currentPage` on iOS (Mundibook ADR 0184).
  */
 fun Locator.addPageNumber(
     pageIndex: Int,

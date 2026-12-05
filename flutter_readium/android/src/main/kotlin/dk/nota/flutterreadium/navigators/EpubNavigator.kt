@@ -132,6 +132,12 @@ class EpubNavigator :
          * otherwise an edge tap (whether or not the page turned).
          */
         fun onNativeTap(toggleControls: Boolean) {}
+
+        /** Mundibook, ADR 0184. */
+        fun onInputTurn(
+            forward: Boolean,
+            moved: Boolean,
+        ) {}
     }
 
     /**
@@ -361,6 +367,13 @@ class EpubNavigator :
 
     override fun onNativeTap(toggleControls: Boolean) {
         visualListener.onNativeTap(toggleControls)
+    }
+
+    override fun onInputTurn(
+        forward: Boolean,
+        moved: Boolean,
+    ) {
+        visualListener.onInputTurn(forward, moved)
     }
 
     override fun onExternalLinkActivated(url: AbsoluteUrl) {

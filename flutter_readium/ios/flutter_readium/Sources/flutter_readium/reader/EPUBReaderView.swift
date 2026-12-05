@@ -266,9 +266,11 @@ public class EPUBReaderView: NSObject, FlutterPlatformView, ReadiumReaderView, E
     let proxy = InputNavigationProxy(
       navigator: readiumViewController,
       willNavigate: { [weak self] in self?.beginUserNavigation() },
-      didNavigate: { [weak self] moved, source in
+      didNavigate: { [weak self] moved, forward, source in
         guard let self else { return }
         self.finishUserNavigation(moved: moved)
+        // Mundibook, ADR 0184: a turn that did not move is an attempt to go past the edge.
+        self.channel.onInputTurn(forward: forward, moved: moved)
         // Key presses turn pages without touching the controls.
         if source == .pointer {
           self.channel.onNativeTap(toggleControls: false)
