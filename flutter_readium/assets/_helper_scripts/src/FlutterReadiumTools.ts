@@ -3,6 +3,7 @@ import { PageInformation } from './types';
 import { NotaComicBook } from './NotaComicBookPage';
 import { getCssSelector } from "css-selector-generator";
 import { isScrollModeEnabled } from './layout';
+import { resourcePagination } from './pagination';
 import { firstVisibleTextQuote, installQuoteFallback } from './TextAnchor';
 import './FlutterReadiumTools.scss';
 
@@ -103,10 +104,7 @@ class FlutterReadiumTools {
       return { currentPage: null, totalPages: null };
     }
 
-    const totalPages = Math.max(1, Math.round(scrollWidth / width));
-    const currentPage = Math.min(totalPages, Math.floor(scrollingElement.scrollLeft / width) + 1);
-
-    return { currentPage, totalPages };
+    return resourcePagination(scrollingElement.scrollLeft, width, scrollWidth);
   }
 
   public setSegmentDuration(duration: number) {
